@@ -25,7 +25,7 @@ def generate_random_network(n_nodes=10, n_links=20):
     nodes = np.arange(n_nodes).astype(np.int16)
     links = gen_links(nodes, n_links)
     while len(np.unique(links)) < len(nodes):
-        links = gen_links(n_links)
+        links = gen_links(nodes, n_links)
 
     links = [[s, t] if s < t else [t, s] for s, t in links]
     links.sort()

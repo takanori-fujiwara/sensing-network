@@ -199,12 +199,26 @@ def build_flat_4node_network(out_dir, skip_stl=False, **son_kwargs):
 
         stl_dir = os.path.join(out_dir, "stl_data")
         os.makedirs(stl_dir, exist_ok=True)
-        node_stl.save(os.path.join(out_dir, "stl_data.node.stl"))
-        link_stl.save(os.path.join(out_dir, "stl_data.link.stl"))
-        resistor_stl.save(os.path.join(out_dir, "stl_data.resistor.stl"))
         node_stl.save(os.path.join(stl_dir, "node.stl"))
         link_stl.save(os.path.join(stl_dir, "link.stl"))
         resistor_stl.save(os.path.join(stl_dir, "resistor.stl"))
+
+        # Slicers such as Luban re-centre every imported model on its own
+        # bounding box (Model Position X = Y = 0). The parts only line up if
+        # each one is moved back to where its box centre sits in the design.
+        lines = [
+            "Luban: select each model, open Move, and type these Model Position values",
+            "(mm). Do NOT use 'Move to Center' or 'Auto Arrange' afterwards.",
+            "",
+        ]
+        for name, m in (("node", node_stl), ("link", link_stl), ("resistor", resistor_stl)):
+            b = m.bounds  # xmin, xmax, ymin, ymax, zmin, zmax
+            lines.append(
+                f"  {name + '.stl':13s} X = {(b[0] + b[1]) / 2:8.2f}   Y = {(b[2] + b[3]) / 2:8.2f}"
+            )
+        with open(os.path.join(out_dir, "luban_positions.txt"), "w") as f:
+            f.write("\n".join(lines) + "\n")
+        print("\n".join(lines))
 
     print("building sonification...")
     spec = sonify_network(
