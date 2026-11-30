@@ -29,15 +29,17 @@ const sensorIpAddress = '192.168.4.1';
 // const sensorIpAddress = '10.0.0.48';
 const sensorPort = 1021;
 
+// USB vendor IDs used by official Arduino boards
+const arduinoVendorIds = ['2341', '2a03'];
+
 const findSerialPortPath = SerialPort.list().then(ports => {
-  // dynamically find the port path
-  let portPath = null;
-  ports.forEach(port => {
-    if (port.path.includes("/dev/tty.usbmodem" || "/dev/cu.usbmodem")) {
-      portPath = port.path;
-    }
-  });
-  return portPath;
+  // dynamically find the port path: by USB vendor ID (Windows reports ports as
+  // COM3 etc.), or by the usbmodem device name on macOS
+  const arduino = ports.find(port =>
+    arduinoVendorIds.includes((port.vendorId || '').toLowerCase()) ||
+    /\/dev\/(tty|cu)\.usbmodem/.test(port.path)
+  );
+  return arduino ? arduino.path : null;
 });
 
 findSerialPortPath.then(serialPortPath => {
