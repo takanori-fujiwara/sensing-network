@@ -74,6 +74,17 @@ findSerialPortPath.then(serialPortPath => {
       autoOpen: false
     });
 
+    // Attach the line parser once. Piping again for each browser request writes
+    // every incoming chunk to the parser several times, corrupting readings.
+    serialPort.pipe(parser);
+    parser.on('data', capValue => {
+      console.log(capValue); // show data on terminal
+      io.emit('data', {
+        capValue: capValue,
+        connectType: 'serial'
+      }); //send data to socket.js (javascript)
+    });
+
     serialPort.open(err => {
       if (err) {
         return console.log('Error opening port: ', err.message)
@@ -101,15 +112,6 @@ findSerialPortPath.then(serialPortPath => {
   io.on('connection', socket => {
     socket.on('io', data => {
       if (serialPort) {
-        parser.on('data', capValue => {
-          console.log(capValue); // show data on terminal
-          io.emit('data', {
-            capValue: capValue,
-            connectType: serialPort ? 'serial' : 'tcp/ip'
-          }); //send data to socket.js (javascript)
-        });
-        serialPort.on('open', () => { });
-        serialPort.pipe(parser);
         serialPort.write(data.statuses);
       } else {
         simpleSocketClient.on('data', data => {
