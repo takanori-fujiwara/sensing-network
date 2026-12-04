@@ -1,0 +1,20 @@
+### 2026-12-04T12:19:06-05:00  node --test tests/browser/test_network_view.mjs  (after bug fixes)
+ok 1 - G2.1 the 4-node sample network loads in the browser visualization
+ok 2 - G2.2a the 4-node network shows 4 nodes and 4 edges
+ok 3 - G2.2b the 20-node sample network shows 20 nodes and 40 edges
+ok 4 - G2.2c each node's neighbours in the view match the edge list
+ok 5 - G2.3a clicking a node selects it and shows its details
+ok 6 - G2.3b selecting a different node moves the selection
+ok 7 - G2.3c the in and out electrodes are labelled when selected
+ok 8 - G2.3d Stop clears the selection
+ok 9 - G2.4a a missing sonification.json shows a clear message instead of a broken page
+ok 10 - G2.4b a corrupted (non-JSON) sonification.json is handled like a missing one
+ok 11 - G2.4c an edge pointing at a node that does not exist is skipped, and the rest still draws
+ok 12 - G2.4d a stale layout.json from a different network is ignored
+ok 13 - G2.4e a spec with no node list does not crash the page
+ok 14 - I4.3a pressing a node sends it to the sonification engine, and letting go releases it
+ok 15 - I4.3b the sound shown for a selected node is the one in the spec
+# tests 15
+# pass 15
+# fail 0
+# skipped 0

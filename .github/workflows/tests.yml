@@ -1,0 +1,90 @@
+name: Unit Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1 \
+            libxrender1 \
+            libxext6 \
+            libsm6
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install \
+            -r requirements.txt trimesh
+
+      - name: Run Python unit tests
+        run: python tests/test_sonification.py
+
+      - name: Run pipeline unit tests (test plan item 1)
+        if: success() || failure()
+        run: python -m unittest tests.test_pipeline -v
+
+  javascript-tests:
+    name: JavaScript Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run classifier tests
+        run: node tests/test_classifier.mjs
+
+      - name: Run audio tests
+        if: success() || failure()
+        run: node tests/test_audio.mjs
+
+      - name: Run sonification tests (test plan item 3)
+        if: success() || failure()
+        run: node --test tests/test_sonification_playback.mjs
+
+      - name: Run integration tests (test plan item 4)
+        if: success() || failure()
+        run: node --test tests/test_integration.mjs
+
+      - name: Install calibration app and test browser
+        if: success() || failure()
+        working-directory: callibration
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Run server tests (hardware cases skip without an Arduino)
+        if: success() || failure()
+        run: node --test tests/test_server.mjs
+
+      - name: Run graph visualization browser tests (test plan item 2)
+        if: success() || failure()
+        run: node --test tests/browser/test_network_view.mjs

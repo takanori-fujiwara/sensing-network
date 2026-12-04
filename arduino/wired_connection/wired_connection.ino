@@ -7,6 +7,6 @@ void setup() {
 
 void loop() {
    //resistor should be pin 5 (start => in node)
-  long sensorValue = cs.capacitiveSensor(30);
+  long sensorValue = cs.capacitiveSensor(150);
   Serial.println(sensorValue);
 } 

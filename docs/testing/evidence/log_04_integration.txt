@@ -1,0 +1,14 @@
+### 2026-12-04T12:21:36-05:00  node --test tests/test_integration.mjs
+ok 1 - I4.1a touching a node plays that node's sound exactly once
+ok 2 - I4.1b no sound while nothing is touched
+ok 3 - I4.1c a sequence of touches plays each touched node in order
+ok 4 - I4.1d isolated sensor spikes during a touch do not play another node
+ok 5 - I4.1e readings outside the calibrated range stay silent
+ok 6 - I4.1f releasing and touching the same node again plays it again
+ok 7 - I4.2a the generated spec describes the same nodes and links as the CAD output
+ok 8 - I4.2b every node in the generated spec plays the pitch and waveform Python assigned
+ok 9 - I4.2c the generated spec's legend and node descriptions load in the engine
+# tests 9
+# pass 9
+# fail 0
+# skipped 0

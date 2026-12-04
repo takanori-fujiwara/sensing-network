@@ -29,21 +29,37 @@ const sensorIpAddress = '192.168.4.1';
 // const sensorIpAddress = '10.0.0.48';
 const sensorPort = 1021;
 
+// USB vendor IDs used by official Arduino boards
+const arduinoVendorIds = ['2341', '2a03'];
+
 const findSerialPortPath = SerialPort.list().then(ports => {
-  // dynamically find the port path
-  let portPath = null;
-  ports.forEach(port => {
-    if (port.path.includes("/dev/tty.usbmodem" || "/dev/cu.usbmodem")) {
-      portPath = port.path;
-    }
-  });
-  return portPath;
+  // dynamically find the port path: by USB vendor ID (Windows reports ports as
+  // COM3 etc.), or by the usbmodem device name on macOS
+  const arduino = ports.find(port =>
+    arduinoVendorIds.includes((port.vendorId || '').toLowerCase()) ||
+    /\/dev\/(tty|cu)\.usbmodem/.test(port.path)
+  );
+  return arduino ? arduino.path : null;
 });
 
 findSerialPortPath.then(serialPortPath => {
   app.use(express.static('public'))
   app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, '/index.html'));
+  })
+
+  // The multimodal explorer and the enhanced calibration page, both served
+  // alongside the original calibration page, which is left unchanged.
+  app.get('/explore', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'explore.html'));
+  })
+
+  app.get('/calibrate', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'calibrate.html'));
+  })
+
+  app.get('/network', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'network.html'));
   })
 
   if (serialPortPath) {
@@ -56,6 +72,17 @@ findSerialPortPath.then(serialPortPath => {
       stopBits: 1,
       flowControl: false,
       autoOpen: false
+    });
+
+    // Attach the line parser once. Piping again for each browser request writes
+    // every incoming chunk to the parser several times, corrupting readings.
+    serialPort.pipe(parser);
+    parser.on('data', capValue => {
+      console.log(capValue); // show data on terminal
+      io.emit('data', {
+        capValue: capValue,
+        connectType: 'serial'
+      }); //send data to socket.js (javascript)
     });
 
     serialPort.open(err => {
@@ -71,6 +98,12 @@ findSerialPortPath.then(serialPortPath => {
       console.log('Connected to the sensor via TCP');
     });
 
+    // Without a handler, a failed connect (no sensor on the network) crashes
+    // the server; keep serving the pages so /explore's simulation still works.
+    simpleSocketClient.on('error', err => {
+      console.log('Sensor not reachable via TCP:', err.message);
+    });
+
     simpleSocketClient.on('close', () => {
       console.log('Connection closed');
     });
@@ -79,15 +112,6 @@ findSerialPortPath.then(serialPortPath => {
   io.on('connection', socket => {
     socket.on('io', data => {
       if (serialPort) {
-        parser.on('data', capValue => {
-          console.log(capValue); // show data on terminal
-          io.emit('data', {
-            capValue: capValue,
-            connectType: serialPort ? 'serial' : 'tcp/ip'
-          }); //send data to socket.js (javascript)
-        });
-        serialPort.on('open', () => { });
-        serialPort.pipe(parser);
         serialPort.write(data.statuses);
       } else {
         simpleSocketClient.on('data', data => {
@@ -104,13 +128,23 @@ findSerialPortPath.then(serialPortPath => {
       }
     });
 
-    socket.on('endCollection', jsonData => {
-      fs.writeFileSync('./public/data/data.json', jsonData, 'utf8');
-    });
+    const dataDir = path.join(__dirname, 'public', 'data');
 
-    socket.on('endProcessing', jsonData => {
-      fs.writeFileSync('./public/data/config.json', jsonData, 'utf8');
-    });
+    const writeDataFile = (name, contents) => {
+      try {
+        fs.mkdirSync(dataDir, { recursive: true });
+        fs.writeFileSync(path.join(dataDir, name), contents, 'utf8');
+        console.log(`wrote ${name}`);
+        socket.emit('saved', { file: name });
+      } catch (err) {
+        console.error(`failed to write ${name}:`, err.message);
+        socket.emit('saveError', { file: name, message: err.message });
+      }
+    };
+
+    socket.on('endCollection', jsonData => writeDataFile('data.json', jsonData));
+
+    socket.on('endProcessing', jsonData => writeDataFile('config.json', jsonData));
   });
 
   server.listen(8000);
