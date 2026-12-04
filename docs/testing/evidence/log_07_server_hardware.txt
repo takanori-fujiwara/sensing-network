@@ -1,0 +1,14 @@
+### 2026-12-04T12:09:45-05:00  node --test tests/test_server.mjs  (branch on dev 0ad93ed, Arduino on COM5)
+ok 1 - I4.4a the server serves the calibration, explore, calibrate and network pages
+ok 2 - I4.4b a socket.io client can connect to the server
+# Subtest: I4.4c [hardware] Arduino readings reach the browser client as numbers at a steady rate
+ok 3 - I4.4c [hardware] Arduino readings reach the browser client as numbers at a steady rate
+# readings per second: 35.2
+# value range: 0 to 86
+# Subtest: I4.4d [hardware] pressing Start twice does not duplicate readings
+ok 4 - I4.4d [hardware] pressing Start twice does not duplicate readings
+# readings/s after one Start: 35.3, after two: 35.3
+# tests 4
+# pass 4
+# fail 0
+# skipped 0

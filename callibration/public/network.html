@@ -307,7 +307,11 @@
         const theta = Math.PI * (1 + Math.sqrt(5)) * i;
         return new THREE.Vector3().setFromSphericalCoords(60, phi, theta);
       });
-      const edges = links.map(([s, t]) => [index.get(String(s)), index.get(String(t))]);
+      // Skip links whose endpoints are not in the node list (buildGraph
+      // skips them too); otherwise the layout reads an undefined position.
+      const edges = links
+        .map(([s, t]) => [index.get(String(s)), index.get(String(t))])
+        .filter(([a, b]) => a !== undefined && b !== undefined);
       for (let iter = 0; iter < 400; iter++) {
         const cool = 1 - iter / 400;
         const force = pos.map(() => new THREE.Vector3());
@@ -719,6 +723,13 @@
       if (!spec) {
         $("#introText").textContent = "No data/sonification.json found. Run sonify_pipeline.py first.";
         $("#enterBtn").disabled = true;
+        window.__networkView = { ready: true, error: "no-spec", nodeIds: () => [], linkCount: () => 0 };
+        return;
+      }
+      if (!Array.isArray(spec.nodes) || !spec.nodes.length) {
+        $("#introText").textContent = "data/sonification.json has no node list. Regenerate it with sonify_pipeline.py.";
+        $("#enterBtn").disabled = true;
+        window.__networkView = { ready: true, error: "invalid-spec", nodeIds: () => [], linkCount: () => 0 };
         return;
       }
       engine.setSpec(spec);
@@ -736,6 +747,32 @@
       buildGraph(positions);
       renderLegend();
       animate();
+      exposeTestHook(layoutMatches(layout, spec));
+    }
+
+    // Read-only view of the page state for the automated browser tests
+    // (tests/browser/). The 3D links live inside the WebGL canvas, so without
+    // this a test cannot count them. Nothing here changes behaviour.
+    function exposeTestHook(usedFabricatedLayout) {
+      window.__networkView = {
+        ready: true,
+        error: null,
+        usedFabricatedLayout,
+        nodeIds: () => [...nodes.keys()],
+        linkCount: () => linkObjs.length,
+        links: () => linkObjs.map((l) => [l.a, l.b]),
+        selected: () => selected,
+        touchedNode: () => engine.currentNode,
+        neighboursOf: (id) => neighboursOf(String(id)),
+        // Where a node is drawn, in page pixels, so a test can click it.
+        screenPosition: (id) => {
+          const n = nodes.get(String(id));
+          if (!n) return null;
+          const p = n.mesh.position.clone().applyMatrix4(graph.matrixWorld).project(camera);
+          const rect = renderer.domElement.getBoundingClientRect();
+          return { x: rect.left + (p.x * 0.5 + 0.5) * rect.width, y: rect.top + (-p.y * 0.5 + 0.5) * rect.height };
+        },
+      };
     }
 
     // Don't block the overlay on resume(): it can stay pending until the next

@@ -269,7 +269,12 @@ def build_network(nodes, links, out_dir, fast=False, skip_stl=False, flat=False,
     )
     if not skip_stl:
         print("writing STL files...")
-        output_to_stl(outfile_path=os.path.join(out_dir, "stl_data"), **result)
+        # Same layout as the flat build: stl_data/node.stl, link.stl, resistor.stl
+        stl_dir = os.path.join(out_dir, "stl_data")
+        os.makedirs(stl_dir, exist_ok=True)
+        meshes = output_to_stl(outfile_path=None, **result)
+        for name, mesh in zip(("node", "link", "resistor"), meshes):
+            mesh.save(os.path.join(stl_dir, f"{name}.stl"))
 
     print("building sonification...")
     spec = sonify_network(

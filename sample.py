@@ -142,7 +142,12 @@ if __name__ == "__main__":
     )
 
     output_to_json(outfile_path="./result/cad_data.json", **result)
-    output_to_stl(outfile_path="./result/stl_data", **result)
+    # writes result/stl_data/node.stl, link.stl, resistor.stl
+    import os
+
+    os.makedirs("./result/stl_data", exist_ok=True)
+    for name, mesh in zip(("node", "link", "resistor"), output_to_stl(**result)):
+        mesh.save(f"./result/stl_data/{name}.stl")
 
     import threading
     import webbrowser

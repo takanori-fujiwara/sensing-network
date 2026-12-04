@@ -1,0 +1,19 @@
+### 2026-12-04T12:21:36-05:00  node --test tests/test_sonification_playback.mjs
+ok 1 - S3.1a each node plays the pitch and waveform assigned in the spec
+ok 2 - S3.1b different nodes produce different sounds
+ok 3 - S3.1c the pulse-rate channel is applied as amplitude modulation at the assigned rate
+ok 4 - S3.1d brightness maps to a filter cutoff that rises with the value
+ok 5 - S3.1e a touch routed through setTouchedNode plays that node's sound
+ok 6 - S3.2a playing the same node 50 times gives an identical sound each time
+ok 7 - S3.2b repeated playback never leaks a voice: every oscillator is started and stopped
+ok 8 - S3.2c holding the same node does not retrigger; release and touch again does
+ok 9 - S3.2d alternating between nodes plays each node's own sound every time
+ok 10 - S3.3a loading a new mapping changes the sound to the new assignment
+ok 11 - S3.3b a remap affects only the nodes that changed
+ok 12 - S3.3c swapping the pitch mapping between two nodes swaps what they sound like
+ok 13 - S3.3d adding an identity prefix to the mapping plays the marker before the data tone
+ok 14 - S3.3e the spoken description follows the mapping's attributes
+# tests 14
+# pass 14
+# fail 0
+# skipped 0
